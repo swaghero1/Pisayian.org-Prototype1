@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pisayian.org - Official Alumni Website</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Custom Styles for Animations -->
+    <style>
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in-up { animation: fade-in-up 0.8s ease-out forwards; }
+        .animate-fade-in { animation: fade-in 0.5s ease-out forwards; }
+        html { scroll-behavior: smooth; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // --- Icons (Self-contained SVGs to prevent CDN errors) ---
+        // Using inline SVGs ensures the app works even if external scripts fail to load
+        const IconBase = ({ children, size = 24, className = "" }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const Menu = (props) => <IconBase {...props}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></IconBase>;
+        const X = (props) => <IconBase {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconBase>;
+        const GraduationCap = (props) => <IconBase {...props}><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></IconBase>;
+        const Heart = (props) => <IconBase {...props}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></IconBase>;
+        const Globe = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></IconBase>;
+        const Users = (props) => <IconBase {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></IconBase>;
+        const Calendar = (props) => <IconBase {...props}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></IconBase>;
+        const ArrowRight = (props) => <IconBase {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconBase>;
+        const Mail = (props) => <IconBase {...props}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></IconBase>;
+        const Facebook = (props) => <IconBase {...props}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></IconBase>;
+        const Linkedin = (props) => <IconBase {...props}><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></IconBase>;
+        const Twitter = (props) => <IconBase {...props}><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></IconBase>;
+        const ChevronRight = (props) => <IconBase {...props}><path d="m9 18 6-6-6-6"/></IconBase>;
+        const Award = (props) => <IconBase {...props}><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></IconBase>;
+        const BookOpen = (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>;
+        const Lightbulb = (props) => <IconBase {...props}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></IconBase>;
+
+        // --- Components ---
+
+        const Button = ({ children, variant = 'primary', className = '', ...props }) => {
+            const baseStyle = "px-6 py-3 rounded-full font-semibold transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5";
+            const variants = {
+                primary: "bg-blue-900 text-white hover:bg-blue-800 border border-transparent",
+                secondary: "bg-yellow-500 text-blue-900 hover:bg-yellow-400 border border-transparent",
+                outline: "bg-transparent text-blue-900 border-2 border-blue-900 hover:bg-blue-50",
+                white: "bg-white text-blue-900 hover:bg-gray-100 border border-white"
+            };
+
+            return (
+                <button className={`${baseStyle} ${variants[variant]} ${className}`} {...props}>
+                    {children}
+                </button>
+            );
+        };
+
+        const SectionHeading = ({ title, subtitle, align = 'center' }) => (
+            <div className={`mb-12 ${align === 'center' ? 'text-center' : 'text-left'}`}>
+                <h2 className="text-3xl md:text-4xl font-bold text-blue-900 mb-4">{title}</h2>
+                <div className={`h-1 w-20 bg-yellow-500 rounded mb-4 ${align === 'center' ? 'mx-auto' : ''}`}></div>
+                {subtitle && <p className="text-gray-600 max-w-2xl mx-auto text-lg">{subtitle}</p>}
+            </div>
+        );
+
+        const Card = ({ icon: Icon, title, description, linkText }) => (
+            <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300 flex flex-col h-full">
+                <div className="bg-blue-50 w-14 h-14 rounded-full flex items-center justify-center mb-6 text-blue-900">
+                    <Icon size={28} />
+                </div>
+                <h3 className="text-xl font-bold text-blue-900 mb-3">{title}</h3>
+                <p className="text-gray-600 mb-6 flex-grow">{description}</p>
+                <a href="#" className="text-blue-700 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
+                    {linkText} <ArrowRight size={16} />
+                </a>
+            </div>
+        );
+
+        const StatCard = ({ number, label }) => (
+            <div className="text-center p-6">
+                <div className="text-4xl md:text-5xl font-bold text-yellow-500 mb-2">{number}</div>
+                <div className="text-blue-100 font-medium text-lg">{label}</div>
+            </div>
+        );
+
+        const DonationTier = ({ amount, label, impact, popular = false }) => (
+            <div className={`relative p-6 rounded-2xl border-2 ${popular ? 'border-yellow-500 bg-blue-50' : 'border-gray-200 bg-white'} flex flex-col items-center text-center hover:border-blue-300 transition-colors cursor-pointer`}>
+                {popular && (
+                    <div className="absolute -top-4 bg-yellow-500 text-blue-900 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
+                        Most Popular
+                    </div>
+                )}
+                <div className="text-2xl font-bold text-blue-900 mb-1">${amount}</div>
+                <div className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">{label}</div>
+                <p className="text-gray-600 text-sm mb-6">{impact}</p>
+                <button className={`w-full py-2 rounded-lg font-semibold text-sm transition-colors ${popular ? 'bg-blue-900 text-white hover:bg-blue-800' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                    Select
+                </button>
+            </div>
+        );
+
+        // --- Main App Component ---
+
+        function PisayianWebsite() {
+            const [isScrolled, setIsScrolled] = useState(false);
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+            const [activeTab, setActiveTab] = useState('mission');
+
+            useEffect(() => {
+                const handleScroll = () => {
+                    setIsScrolled(window.scrollY > 20);
+                };
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const navLinks = [
+                { name: 'About', href: '#about' },
+                { name: 'Scholarships', href: '#scholarships' },
+                { name: 'Programs', href: '#programs' },
+                { name: 'Events', href: '#events' },
+                { name: 'Network', href: '#network' },
+            ];
+
+            return (
+                <div className="font-sans text-gray-800 antialiased bg-gray-50">
+                
+                {/* Navigation */}
+                <nav className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-white shadow-md py-3' : 'bg-transparent py-6'}`}>
+                    <div className="container mx-auto px-6 flex items-center justify-between">
+                    {/* Logo */}
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-900 to-blue-700 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                        P
+                        </div>
+                        <div className={`font-bold text-2xl tracking-tight ${isScrolled ? 'text-blue-900' : 'text-white'}`}>
+                        Pisayian<span className="text-yellow-500">.org</span>
+                        </div>
+                    </div>
+
+                    {/* Desktop Links */}
+                    <div className="hidden md:flex items-center gap-8">
+                        {navLinks.map((link) => (
+                        <a 
+                            key={link.name} 
+                            href={link.href} 
+                            className={`font-medium hover:text-yellow-500 transition-colors ${isScrolled ? 'text-gray-600' : 'text-gray-200'}`}
+                        >
+                            {link.name}
+                        </a>
+                        ))}
+                    </div>
+
+                    {/* CTA Buttons */}
+                    <div className="hidden md:flex items-center gap-4">
+                        <a href="#donate" className={`font-semibold px-5 py-2 rounded-full transition-all ${isScrolled ? 'bg-blue-900 text-white hover:bg-blue-800' : 'bg-white/10 backdrop-blur-sm text-white border border-white/30 hover:bg-white/20'}`}>
+                        Donate
+                        </a>
+                    </div>
+
+                    {/* Mobile Menu Button */}
+                    <button 
+                        className="md:hidden text-gray-500 focus:outline-none"
+                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    >
+                        {isMobileMenuOpen ? <X size={28} className={isScrolled ? 'text-blue-900' : 'text-white'} /> : <Menu size={28} className={isScrolled ? 'text-blue-900' : 'text-white'} />}
+                    </button>
+                    </div>
+
+                    {/* Mobile Menu Dropdown */}
+                    {isMobileMenuOpen && (
+                    <div className="md:hidden absolute top-full left-0 w-full bg-white shadow-xl border-t border-gray-100 py-6 px-6 flex flex-col gap-4">
+                        {navLinks.map((link) => (
+                        <a 
+                            key={link.name} 
+                            href={link.href} 
+                            className="text-lg font-medium text-gray-700 py-2 border-b border-gray-100"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                            {link.name}
+                        </a>
+                        ))}
+                        <button className="w-full bg-blue-900 text-white py-3 rounded-lg font-semibold mt-2">Donate Now</button>
+                    </div>
+                    )}
+                </nav>
+
+                {/* Hero Section */}
+                <header className="relative min-h-screen flex items-center justify-center overflow-hidden bg-blue-900">
+                    {/* Abstract Background */}
+                    <div className="absolute inset-0 opacity-20">
+                    <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <path d="M0 100 C 20 0 50 0 100 100 Z" fill="url(#grad1)" />
+                        <defs>
+                        <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style={{stopColor:'rgb(255,255,255)', stopOpacity:1}} />
+                            <stop offset="100%" style={{stopColor:'rgb(234,179,8)', stopOpacity:1}} />
+                        </linearGradient>
+                        </defs>
+                    </svg>
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-b from-blue-900/90 to-blue-950/90 z-10"></div>
+                    
+                    {/* Content */}
+                    <div className="relative z-20 container mx-auto px-6 text-center pt-20">
+                    <div className="inline-flex items-center gap-2 bg-blue-800/50 backdrop-blur-md border border-blue-700 rounded-full px-4 py-1.5 text-blue-100 text-sm font-medium mb-8 animate-fade-in-up">
+                        <Globe size={14} className="text-yellow-400" />
+                        Connecting PSHS Alumni Worldwide
+                    </div>
+                    
+                    <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight tracking-tight">
+                        Service to the Nation.<br />
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-200">
+                        Global Excellence.
+                        </span>
+                    </h1>
+                    
+                    <p className="text-lg md:text-xl text-blue-100 max-w-2xl mx-auto mb-10 leading-relaxed">
+                        The official international hub for Philippine Science High School alumni. We unite to support the next generation of scholars and empower our global community.
+                    </p>
+                    
+                    <div className="flex flex-col md:flex-row items-center justify-center gap-4">
+                        <Button variant="secondary" className="w-full md:w-auto">
+                        Join the Network <ChevronRight size={18} />
+                        </Button>
+                        <Button variant="outline" className="w-full md:w-auto text-white border-white hover:bg-white/10 hover:text-white">
+                        Support a Scholar
+                        </Button>
+                    </div>
+
+                    {/* Quick Stats */}
+                    <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 border-t border-white/10 pt-12">
+                        <StatCard number="16" label="Campuses" />
+                        <StatCard number="25k+" label="Alumni" />
+                        <StatCard number="$500k" label="Raised" />
+                        <StatCard number="200+" label="Scholars" />
+                    </div>
+                    </div>
+                </header>
+
+                {/* Mission & Vision Section */}
+                <section id="about" className="py-24 bg-white">
+                    <div className="container mx-auto px-6">
+                    <div className="flex flex-col lg:flex-row items-center gap-16">
+                        <div className="lg:w-1/2">
+                        <div className="relative">
+                            <div className="absolute -top-4 -left-4 w-24 h-24 bg-yellow-100 rounded-full opacity-50"></div>
+                            <div className="absolute -bottom-4 -right-4 w-32 h-32 bg-blue-50 rounded-full opacity-50"></div>
+                            <div className="relative bg-gray-100 rounded-2xl overflow-hidden shadow-2xl aspect-video flex items-center justify-center text-gray-400">
+                                {/* Placeholder for an image of alumni or campus */}
+                                <Users size={64} />
+                                <span className="ml-2 font-medium">Community Image</span>
+                            </div>
+                        </div>
+                        </div>
+                        <div className="lg:w-1/2">
+                        <h2 className="text-3xl font-bold text-blue-900 mb-6">Empowering the Pisay Spirit</h2>
+                        
+                        {/* Tabs */}
+                        <div className="flex gap-6 mb-8 border-b border-gray-200">
+                            {['mission', 'vision', 'values'].map((tab) => (
+                            <button
+                                key={tab}
+                                onClick={() => setActiveTab(tab)}
+                                className={`pb-4 font-semibold capitalize transition-colors relative ${activeTab === tab ? 'text-blue-900' : 'text-gray-400 hover:text-blue-700'}`}
+                            >
+                                {tab}
+                                {activeTab === tab && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-yellow-500"></div>}
+                            </button>
+                            ))}
+                        </div>
+
+                        <div className="min-h-[120px]">
+                            {activeTab === 'mission' && (
+                            <p className="text-gray-600 text-lg leading-relaxed animate-fade-in">
+                                To foster fellowship and community among international alumni of the Philippine Science High School, promoting the advancement of STEM education and supporting the development of globally competitive Filipino scientists.
+                            </p>
+                            )}
+                            {activeTab === 'vision' && (
+                            <p className="text-gray-600 text-lg leading-relaxed animate-fade-in">
+                                A united global community of PSHS alumni actively contributing to nation-building through science, technology, and innovation, ensuring no scholar is left behind due to financial constraints.
+                            </p>
+                            )}
+                            {activeTab === 'values' && (
+                            <ul className="space-y-3 animate-fade-in">
+                                {['Excellence in STEM', 'Service to the Nation', 'Integrity and Truth', 'Global Collaboration'].map((val, i) => (
+                                <li key={i} className="flex items-center gap-3 text-gray-700">
+                                    <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                                    {val}
+                                </li>
+                                ))}
+                            </ul>
+                            )}
+                        </div>
+                        
+                        <div className="mt-8">
+                            <a href="#" className="text-blue-700 font-semibold hover:underline">Learn more about our history &rarr;</a>
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </section>
+
+                {/* Programs & Scholarships */}
+                <section id="scholarships" className="py-24 bg-gray-50">
+                    <div className="container mx-auto px-6">
+                    <SectionHeading 
+                        title="Our Core Initiatives" 
+                        subtitle="We channel the collective resources of the alumni network to support meaningful projects that impact students directly." 
+                    />
+
+                    <div className="grid md:grid-cols-3 gap-8">
+                        <Card 
+                        icon={GraduationCap}
+                        title="Scholarship Grants"
+                        description="Providing financial assistance for tuition, living expenses, and connectivity for scholars in need across all 16 campuses."
+                        linkText="Apply for Grant"
+                        />
+                        <Card 
+                        icon={Lightbulb}
+                        title="Research & Innovation"
+                        description="Funding student research projects, science fairs, and international competition travel expenses for aspiring scientists."
+                        linkText="View Projects"
+                        />
+                        <Card 
+                        icon={Heart}
+                        title="Medical Assistance"
+                        description="Emergency funds for alumni and current students facing critical medical challenges. A safety net for our community."
+                        linkText="Support Fund"
+                        />
+                    </div>
+                    </div>
+                </section>
+
+                {/* Pisay Network Feature */}
+                <section id="network" className="py-24 bg-blue-900 text-white overflow-hidden relative">
+                    {/* Background Patterns */}
+                    <div className="absolute top-0 right-0 w-96 h-96 bg-blue-800 rounded-full mix-blend-multiply filter blur-3xl opacity-50 translate-x-1/2 -translate-y-1/2"></div>
+                    <div className="absolute bottom-0 left-0 w-96 h-96 bg-indigo-900 rounded-full mix-blend-multiply filter blur-3xl opacity-50 -translate-x-1/2 translate-y-1/2"></div>
+
+                    <div className="container mx-auto px-6 relative z-10">
+                    <div className="flex flex-col md:flex-row items-center justify-between gap-12">
+                        <div className="md:w-1/2">
+                        <div className="inline-block bg-blue-800 px-4 py-1 rounded-full text-yellow-400 font-semibold text-sm mb-6">
+                            New Platform
+                        </div>
+                        <h2 className="text-4xl font-bold mb-6">Connect on Pisay Network</h2>
+                        <p className="text-blue-100 text-lg mb-8 leading-relaxed">
+                            Access the exclusive directory of PSHS alumni. Find mentors, discover job opportunities, post internships, and reconnect with batchmates.
+                        </p>
+                        
+                        <div className="grid grid-cols-2 gap-6 mb-8">
+                            <div className="flex items-start gap-3">
+                            <Users className="text-yellow-400 mt-1" size={20} />
+                            <div>
+                                <h4 className="font-bold">Mentorship</h4>
+                                <p className="text-sm text-blue-200">Guide the next generation.</p>
+                            </div>
+                            </div>
+                            <div className="flex items-start gap-3">
+                            <Award className="text-yellow-400 mt-1" size={20} />
+                            <div>
+                                <h4 className="font-bold">Career Growth</h4>
+                                <p className="text-sm text-blue-200">Exclusive job boards.</p>
+                            </div>
+                            </div>
+                        </div>
+
+                        <Button variant="secondary">
+                            Launch Portal
+                        </Button>
+                        </div>
+                        <div className="md:w-1/2 bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/20 shadow-2xl transform rotate-2 hover:rotate-0 transition-transform duration-500">
+                        {/* Abstract Dashboard Representation */}
+                        <div className="bg-gray-900 rounded-lg p-6 w-full aspect-video flex flex-col gap-4 opacity-90">
+                            <div className="flex items-center gap-4 border-b border-gray-700 pb-4">
+                                <div className="w-10 h-10 bg-gray-700 rounded-full"></div>
+                                <div className="h-4 w-32 bg-gray-700 rounded"></div>
+                            </div>
+                            <div className="flex gap-4">
+                                <div className="w-1/3 h-32 bg-gray-800 rounded"></div>
+                                <div className="w-2/3 h-32 bg-gray-800 rounded"></div>
+                            </div>
+                            <div className="h-4 w-full bg-gray-800 rounded mt-auto"></div>
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </section>
+
+                {/* Donation Section */}
+                <section id="donate" className="py-24 bg-white">
+                    <div className="container mx-auto px-6">
+                    <SectionHeading 
+                        title="Make a Difference" 
+                        subtitle="Your contribution directly impacts the lives of scholars and the future of STEM in the Philippines." 
+                    />
+
+                    <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-8">
+                        <DonationTier 
+                        amount="50" 
+                        label="Supporter" 
+                        impact="Provides internet connectivity for one scholar for a month."
+                        />
+                        <DonationTier 
+                        amount="150" 
+                        label="Mentor" 
+                        impact="Covers transportation and allowance for a science fair competition."
+                        popular={true}
+                        />
+                        <DonationTier 
+                        amount="500" 
+                        label="Patron" 
+                        impact="Funds a partial tuition grant for a semester."
+                        />
+                    </div>
+
+                    <div className="mt-12 text-center">
+                        <p className="text-gray-500 mb-6">Pisayian is a recognized 501(c)(3) nonprofit organization. Donations are tax-deductible in the US.</p>
+                        <div className="flex flex-wrap justify-center gap-4">
+                            <Button variant="primary">Donate via PayPal</Button>
+                            <Button variant="outline">Bank Transfer Info</Button>
+                        </div>
+                    </div>
+                    </div>
+                </section>
+
+                {/* Upcoming Events */}
+                <section id="events" className="py-24 bg-gray-50 border-t border-gray-200">
+                    <div className="container mx-auto px-6">
+                    <div className="flex justify-between items-end mb-12">
+                        <div>
+                        <h2 className="text-3xl font-bold text-blue-900">Upcoming Events</h2>
+                        <div className="h-1 w-20 bg-yellow-500 rounded mt-4"></div>
+                        </div>
+                        <a href="#" className="text-blue-700 font-semibold flex items-center gap-2 hover:underline hidden md:flex">
+                        View Calendar <ArrowRight size={16} />
+                        </a>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {[1, 2, 3].map((item) => (
+                        <div key={item} className="bg-white rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+                            <div className="h-48 bg-gray-200 relative overflow-hidden">
+                            <div className="absolute inset-0 bg-blue-900/20 group-hover:bg-blue-900/0 transition-colors"></div>
+                            {/* Image placeholder would go here */}
+                            <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                <Calendar size={40} />
+                            </div>
+                            <div className="absolute top-4 left-4 bg-white rounded-lg p-2 text-center shadow">
+                                <div className="text-xs font-bold text-gray-500 uppercase">OCT</div>
+                                <div className="text-xl font-bold text-blue-900">24</div>
+                            </div>
+                            </div>
+                            <div className="p-6">
+                            <div className="text-sm text-yellow-600 font-semibold mb-2">Alumni Gathering</div>
+                            <h3 className="text-xl font-bold text-gray-800 mb-3 group-hover:text-blue-800 transition-colors">Global Homecoming 2025</h3>
+                            <p className="text-gray-600 text-sm mb-4">Join us for a virtual and in-person celebration of our shared history.</p>
+                            <span className="text-blue-700 text-sm font-semibold">Register Now &rarr;</span>
+                            </div>
+                        </div>
+                        ))}
+                    </div>
+                    
+                    <div className="mt-8 text-center md:hidden">
+                        <a href="#" className="text-blue-700 font-semibold flex items-center justify-center gap-2">
+                        View Calendar <ArrowRight size={16} />
+                        </a>
+                    </div>
+                    </div>
+                </section>
+
+                {/* Footer */}
+                <footer className="bg-gray-900 text-white pt-20 pb-10 border-t border-gray-800">
+                    <div className="container mx-auto px-6">
+                    <div className="grid md:grid-cols-4 gap-12 mb-16">
+                        <div className="col-span-1 md:col-span-2">
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg">
+                            P
+                            </div>
+                            <span className="font-bold text-2xl text-white">Pisayian<span className="text-yellow-500">.org</span></span>
+                        </div>
+                        <p className="text-gray-400 max-w-md mb-6 leading-relaxed">
+                            The Philippine Science High School International Alumni Foundation Inc. is a non-profit organization dedicated to supporting the PSHS community worldwide.
+                        </p>
+                        <div className="flex gap-4">
+                            {[Facebook, Twitter, Linkedin].map((Icon, i) => (
+                            <a key={i} href="#" className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 hover:bg-blue-700 hover:text-white transition-all">
+                                <Icon size={18} />
+                            </a>
+                            ))}
+                        </div>
+                        </div>
+
+                        <div>
+                        <h4 className="text-lg font-bold mb-6 text-white">Quick Links</h4>
+                        <ul className="space-y-3 text-gray-400">
+                            <li><a href="#" className="hover:text-yellow-500 transition-colors">About Us</a></li>
+                            <li><a href="#" className="hover:text-yellow-500 transition-colors">Our Programs</a></li>
+                            <li><a href="#" className="hover:text-yellow-500 transition-colors">Scholarships</a></li>
+                            <li><a href="#" className="hover:text-yellow-500 transition-colors">Events</a></li>
+                            <li><a href="#" className="hover:text-yellow-500 transition-colors">Contact</a></li>
+                        </ul>
+                        </div>
+
+                        <div>
+                        <h4 className="text-lg font-bold mb-6 text-white">Contact Us</h4>
+                        <ul className="space-y-4 text-gray-400">
+                            <li className="flex items-start gap-3">
+                            <Mail size={20} className="text-yellow-500 mt-1" />
+                            <span>info@pisayian.org</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                            <Globe size={20} className="text-yellow-500 mt-1" />
+                            <span>www.pisayian.org</span>
+                            </li>
+                            <li className="text-sm text-gray-500 mt-4">
+                            Registered 501(c)(3) Non-Profit
+                            </li>
+                        </ul>
+                        </div>
+                    </div>
+
+                    <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-gray-500 text-sm">
+                        <p>&copy; {new Date().getFullYear()} Pisayian.org. All rights reserved.</p>
+                        <div className="flex gap-6">
+                        <a href="#" className="hover:text-white">Privacy Policy</a>
+                        <a href="#" className="hover:text-white">Terms of Service</a>
+                        </div>
+                    </div>
+                    </div>
+                </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<PisayianWebsite />);
+    </script>
+</body>
+</html>
